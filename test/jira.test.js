@@ -22,8 +22,12 @@ function fakeJira() {
   return async (path, options) => {
     const url = typeof path === 'string' ? path : path.value;
     const body = options.body ? JSON.parse(options.body) : null;
+    // A Turkish site: built-in names are translated unless the caller forces English.
+    const english = options.headers['X-Force-Accept-Language'] === 'true' && options.headers['Accept-Language'] === 'en-US';
+    const names = english ? ['Sub-task', 'Epic', 'Task', 'Story', 'Bug'] : ['Alt görev', 'Epik', 'Görev', 'Hikaye', 'Hata'];
     if (url === '/rest/api/3/project/DEMO') {
-      return reply({ id: '10000', issueTypes: [{ id: '1', name: 'Task' }, { id: '2', name: 'Story' }, { id: '3', name: 'Bug' }] });
+      const level = [-1, 1, 0, 0, 0];
+      return reply({ id: '10000', issueTypes: names.map((name, i) => ({ id: String(i), name, hierarchyLevel: level[i], subtask: i === 0 })) });
     }
     if (url === '/rest/api/3/project/DEMO/versions') return reply(versions);
     if (url === '/rest/api/3/version') {
@@ -32,7 +36,8 @@ function fakeJira() {
     }
     if (url === '/rest/api/3/issue') {
       const key = `DEMO-${issues.size + 1}`;
-      const type = { 1: 'Task', 2: 'Story', 3: 'Bug' }[body.fields.issuetype.id];
+      assert.ok(Number(body.fields.issuetype.id) >= 2, 'the sample must not use subtasks or epics');
+      const type = names[body.fields.issuetype.id];
       issues.set(key, { key, fields: { ...body.fields, issuetype: { name: type }, status: TODO, issuelinks: [], subtasks: [], comment: { comments: [] }, updated: new Date().toISOString() } });
       return reply({ key }, 201);
     }

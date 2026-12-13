@@ -10,13 +10,22 @@ const MAX_ISSUES = 200;
 export class UserError extends Error {}
 
 const forgeRequest = (path, options) => api.asUser().requestJira(path, options);
+
+// Jira translates built-in names such as issue types into the user's language.
+// The readiness rules and the sample data match the English names, so ask for those.
+const HEADERS = {
+  Accept: 'application/json',
+  'Content-Type': 'application/json',
+  'Accept-Language': 'en-US',
+  'X-Force-Accept-Language': 'true',
+};
 let request = forgeRequest;
 export const useRequest = (fn) => { request = fn || forgeRequest; };
 
 async function call(path, { method = 'GET', body } = {}) {
   const response = await request(path, {
     method,
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    headers: HEADERS,
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) {
@@ -86,8 +95,11 @@ export async function createSampleRelease(projectKey, accountId, now = new Date(
   if (versions.some((v) => v.name === SAMPLE_VERSION)) {
     throw new UserError('The sample release already exists in this project.');
   }
-  const types = (project.issueTypes || []).filter((t) => !t.subtask && t.name !== 'Epic');
-  const typeFor = (name) => ({ id: (types.find((t) => t.name === name) || types.find((t) => t.name === 'Task') || types[0]).id });
+  // Only standard types: subtasks need a parent and epics sit above a release's work items.
+  const types = (project.issueTypes || []).filter((t) => !t.subtask && (t.hierarchyLevel ?? 0) === 0);
+  if (!types.length) throw new UserError('This project has no standard issue type to create the sample with.');
+  const named = (name) => types.find((t) => (t.untranslatedName || t.name) === name);
+  const typeFor = (name) => ({ id: (named(name) || named('Task') || types[0]).id });
   const version = await call(route`/rest/api/3/version`, {
     method: 'POST',
     body: { name: SAMPLE_VERSION, projectId: Number(project.id) },
