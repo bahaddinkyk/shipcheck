@@ -79,8 +79,8 @@ const ReleasePage = () => {
     const data = await invoke('listVersions');
     if (data.error) setError(data.error);
     setVersions(data.versions || []);
+    return data.versions || [];
   };
-  useEffect(() => { loadVersions().catch(() => { setVersions([]); setError('Could not load versions.'); }); }, []);
 
   const check = async (name) => {
     setSelected(name);
@@ -97,6 +97,16 @@ const ReleasePage = () => {
       setBusy(false);
     }
   };
+
+  // Answer straight away for the next unreleased version instead of waiting for a pick.
+  useEffect(() => {
+    loadVersions()
+      .then((list) => {
+        const next = list.find((v) => !v.released);
+        return next && check(next.name);
+      })
+      .catch(() => { setVersions([]); setError('Could not load versions.'); });
+  }, []);
 
   const seed = async () => {
     setSeeding(true);
