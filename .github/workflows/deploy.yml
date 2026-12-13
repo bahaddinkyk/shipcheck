@@ -1,0 +1,67 @@
+name: Deploy to Forge
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Forge environment
+        type: choice
+        options: [development, production]
+        default: development
+      accept_terms:
+        description: First run only. I accept the terms that "forge register" asks about
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: forge-deploy
+
+jobs:
+  deploy:
+    # Stays off until the site has been configured in the repository variables.
+    if: ${{ vars.FORGE_SITE != '' }}
+    runs-on: ubuntu-latest
+    env:
+      FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+      FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+      SITE: ${{ vars.FORGE_SITE }}
+      SPACE: ${{ vars.FORGE_SPACE_ID }}
+      ENVIRONMENT: ${{ inputs.environment || 'development' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Check secrets
+        run: |
+          if [ -z "$FORGE_EMAIL" ] || [ -z "$FORGE_API_TOKEN" ]; then
+            echo "::error::Add the repository secrets FORGE_EMAIL and FORGE_API_TOKEN."; exit 1
+          fi
+      - run: npm install -g @forge/cli@16
+      - run: forge settings set usage-analytics false
+      - name: Register the app (first run only)
+        env:
+          TERMS: ${{ inputs.accept_terms && '--accept-terms' || '' }}
+        run: |
+          grep -q "app/00000000-0000-0000-0000-000000000000" manifest.yml || exit 0
+          if [ -z "$SPACE" ]; then
+            forge developer-spaces list
+            echo "::error::Add the repository variable FORGE_SPACE_ID (IDs are listed above)."; exit 1
+          fi
+          forge register shipcheck --non-interactive --developer-space-id "$SPACE" $TERMS
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Register Forge app"
+          git push
+      - run: forge deploy --non-interactive -e "$ENVIRONMENT"
+      - name: Install or upgrade on the site
+        run: |
+          forge install --non-interactive --confirm-scopes -p Jira -s "$SITE" -e "$ENVIRONMENT" \
+            || forge install --upgrade --non-interactive --confirm-scopes -p Jira -s "$SITE" -e "$ENVIRONMENT"
