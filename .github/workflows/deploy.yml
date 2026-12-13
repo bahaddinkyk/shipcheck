@@ -69,6 +69,11 @@ jobs:
           forge install --non-interactive --confirm-scopes -p Jira -s "$SITE" -e "$ENVIRONMENT" \
             || forge install --upgrade --non-interactive --confirm-scopes -p Jira -s "$SITE" -e "$ENVIRONMENT"
 
+      # The installation link shares the production environment, so keep it current.
+      - name: Deploy to production
+        if: ${{ hashFiles('.github/production') != '' }}
+        run: forge deploy --non-interactive -e production
+
       # Free developer sites have no Rovo, so the agent is tried on Forge's demo site.
       - name: Install on the demo site
         if: ${{ env.ENVIRONMENT == 'development' && hashFiles('.github/demo-site') != '' }}
