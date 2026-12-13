@@ -55,7 +55,8 @@ jobs:
             forge developer-spaces list
             echo "::error::Add the repository variable FORGE_SPACE_ID (IDs are listed above)."; exit 1
           fi
-          forge register shipcheck --non-interactive --developer-space-id "$SPACE" $TERMS
+          forge register shipcheck --non-interactive --developer-space-id "$SPACE" $TERMS \
+            || { forge developer-spaces list; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Register Forge app"

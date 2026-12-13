@@ -93,3 +93,10 @@ test('sample release tells the story the app is meant to show', async () => {
   assert.deepEqual(report.outside.map((o) => o.blocker), ['DEMO-6']);
   useRequest();
 });
+
+// "type": "module" makes Forge's bundler treat default imports strictly and the resolver crashes on load.
+test('the package stays in the module mode Forge expects', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(pkg.type, undefined);
+});
