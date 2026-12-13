@@ -97,3 +97,11 @@ app:
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/91f755db-8b3a-4248-90ad-7b8e0a501cac
+  # Discovery metadata, required for apps with a rovo:mcp module from 5 January 2027.
+  rovo:
+    tag: ship
+    description: Checks whether a Jira issue or release is ready to ship, with the evidence.
+    keywords:
+      - release-readiness
+      - blockers
+      - go-no-go
