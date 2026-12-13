@@ -64,13 +64,14 @@ jobs:
       - run: forge lint || true
       - run: forge deploy --non-interactive -e "$ENVIRONMENT"
       - name: Install or upgrade on the site
+        if: ${{ env.ENVIRONMENT == 'development' }}
         run: |
           forge install --non-interactive --confirm-scopes -p Jira -s "$SITE" -e "$ENVIRONMENT" \
             || forge install --upgrade --non-interactive --confirm-scopes -p Jira -s "$SITE" -e "$ENVIRONMENT"
 
       # Free developer sites have no Rovo, so the agent is tried on Forge's demo site.
       - name: Install on the demo site
-        if: ${{ hashFiles('.github/demo-site') != '' }}
+        if: ${{ env.ENVIRONMENT == 'development' && hashFiles('.github/demo-site') != '' }}
         run: |
           forge site provision --non-interactive
           for attempt in 1 2 3 4 5 6 7 8; do
