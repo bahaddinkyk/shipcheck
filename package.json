@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Is it ready to ship? Release readiness with evidence, for Jira.",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
